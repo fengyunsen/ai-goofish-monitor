@@ -1,6 +1,7 @@
 """
 关键词判断引擎：单组 OR 逻辑，命中任意关键词即推荐。
 纯英数字关键词按完整词匹配，避免 Q1 误命中 Q1R5。
+匹配文本只取商品标题，避免卖家信息/描述堆词带入无关商品。
 """
 import re
 from typing import Any, Dict, Iterable, List
@@ -35,14 +36,14 @@ def _collect_text_fragments(value: Any, bucket: List[str]) -> None:
 
 
 def build_search_text(record: Dict[str, Any]) -> str:
-    fragments: List[str] = []
+    """仅用商品标题参与关键词/黑名单匹配。
+
+    卖家信息和描述堆词会让无关商品（壳膜配件、同店其他型号）混进结果，
+    因此不再把商品描述与卖家信息拼进匹配文本。
+    """
     product_info = record.get("商品信息", {})
-    seller_info = record.get("卖家信息", {})
-
+    fragments: List[str] = []
     _collect_text_fragments(product_info.get("商品标题"), fragments)
-    _collect_text_fragments(product_info, fragments)
-    _collect_text_fragments(seller_info, fragments)
-
     return normalize_text(" ".join(fragments))
 
 

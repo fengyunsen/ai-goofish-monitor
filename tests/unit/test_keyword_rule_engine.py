@@ -15,11 +15,12 @@ def _sample_record():
     }
 
 
-def test_build_search_text_contains_product_and_seller_fields():
+def test_build_search_text_only_contains_product_title():
     text = build_search_text(_sample_record())
     assert "sony a7m4" in text
-    assert "摄影器材店" in text
-    assert "支持同城面交" in text
+    assert "摄影器材店" not in text
+    assert "支持同城面交" not in text
+    assert "验货宝" not in text
 
 
 def test_keyword_rules_or_match_any_keyword():
@@ -33,7 +34,7 @@ def test_keyword_rules_or_match_any_keyword():
 
 def test_keyword_rules_count_multiple_hits():
     text = build_search_text(_sample_record())
-    result = evaluate_keyword_rules(["a7m4", "验货宝", "摄影器材店"], text)
+    result = evaluate_keyword_rules(["a7m4", "全画幅", "相机"], text)
     assert result["is_recommended"] is True
     assert result["keyword_hit_count"] == 3
 
