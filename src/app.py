@@ -17,6 +17,7 @@ from src.api.routes import (
     login_state,
     websocket,
     accounts,
+    stats,
 )
 from src.api.dependencies import (
     set_process_service,
@@ -112,6 +113,7 @@ app.include_router(results.router)
 app.include_router(login_state.router)
 app.include_router(websocket.router)
 app.include_router(accounts.router)
+app.include_router(stats.router)
 
 # 挂载静态文件
 # 旧的静态文件目录（用于截图等）
@@ -129,6 +131,12 @@ if os.path.exists("dist"):
 async def health_check():
     """健康检查（无需认证）"""
     return {"status": "healthy", "message": "服务正常运行"}
+
+
+# 热度排行统计页面（独立轻量 HTML，不走 React 前端）
+@app.get("/stats")
+async def stats_page():
+    return FileResponse("static/stats.html")
 
 
 # 认证状态检查端点

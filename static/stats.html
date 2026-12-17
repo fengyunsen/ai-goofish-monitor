@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>商品热度排行榜</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #0f1420; color: #e6e9f0;
+         font: 14px/1.5 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .meta { color: #8b93a7; font-size: 12px; margin-bottom: 20px; }
+  table { width: 100%; border-collapse: collapse; background: #171e2e; border-radius: 10px; overflow: hidden; }
+  th, td { padding: 10px 12px; text-align: right; white-space: nowrap; }
+  th { background: #1e2740; color: #9aa4bd; font-weight: 600; font-size: 12px; }
+  th:first-child, td:first-child { text-align: left; }
+  tr { border-top: 1px solid #232c44; }
+  tbody tr:hover { background: #1b2338; }
+  .task { font-weight: 600; }
+  .num { font-variant-numeric: tabular-nums; }
+  .good { color: #4ade80; } .warn { color: #fbbf24; } .dim { color: #5b6478; }
+  .bar { display: inline-block; height: 8px; border-radius: 4px; background: #3b82f6; vertical-align: middle; margin-right: 6px; }
+  details { margin-top: 6px; }
+  summary { cursor: pointer; color: #60a5fa; font-size: 12px; }
+  .items { margin: 8px 0 0; padding: 0; list-style: none; }
+  .items li { padding: 6px 8px; border-top: 1px dashed #2a3450; font-size: 12px; display: flex; gap: 10px; }
+  .items a { color: #93c5fd; text-decoration: none; }
+  .items .price { color: #fbbf24; min-width: 70px; }
+  .items .want { color: #4ade80; min-width: 64px; }
+  .items .t { color: #c3cad9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 480px; }
+  .err { color: #f87171; }
+</style>
+</head>
+<body>
+<h1>商品热度排行榜</h1>
+<div class="meta" id="meta">加载中…</div>
+<div id="root"></div>
+<script>
+const fmt = (v, f = v => v) => v == null ? '<span class="dim">-</span>' : f(v);
+async function load() {
+  const meta = document.getElementById('meta');
+  const root = document.getElementById('root');
+  try {
+    const res = await fetch('/api/stats/popularity?top_items=10');
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    meta.textContent = `生成时间 ${data.generated_at} · 周新增口径：最近 7 天发布的挂牌 · 消失率 = 早期批次出现且最新批次消失的商品占比（代理售出速度）`;
+    const maxNew = Math.max(1, ...data.tasks.map(t => t.new_7d));
+    let html = `<table><thead><tr>
+      <th>任务 / 型号</th><th>商品数</th><th>周新增</th><th>想要均值</th>
+      <th>浏览均值</th><th>中位价</th><th>最低价</th><th>消失率</th></tr></thead><tbody>`;
+    for (const t of data.tasks) {
+      const w = Math.round(t.new_7d / maxNew * 60);
+      html += `<tr>
+        <td class="task"><span class="bar" style="width:${w}px"></span>${t.task_name}
+          <details><summary>想要数 Top ${t.top_items.length}</summary><ul class="items">
+          ${t.top_items.map(i => `<li>
+            <span class="want">想要 ${i.want ?? '-'}</span>
+            <span class="price">¥${i.price != null ? Math.round(i.price) : '-'}</span>
+            ${i.link ? `<a href="${i.link}" target="_blank" rel="noopener" title="打开闲鱼链接">链接</a>` : ''}
+            <span class="t" title="${(i.title || '').replace(/"/g, '&quot;')}">${i.title || '(无标题)'}</span>
+          </li>`).join('')}
+          </ul></details>
+        </td>
+        <td class="num">${t.item_count}</td>
+        <td class="num ${t.new_7d > 20 ? 'good' : ''}">${t.new_7d}</td>
+        <td class="num">${fmt(t.avg_want)}</td>
+        <td class="num">${fmt(t.avg_view)}</td>
+        <td class="num">${fmt(t.median_price, v => '¥' + Math.round(v))}</td>
+        <td class="num">${fmt(t.min_price, v => '¥' + Math.round(v))}</td>
+        <td class="num ${t.vanish_rate >= 0.5 ? 'warn' : ''}">${fmt(t.vanish_rate, v => Math.round(v * 100) + '%')}</td>
+      </tr>`;
+    }
+    html += '</tbody></table>';
+    root.innerHTML = html;
+  } catch (e) {
+    meta.innerHTML = `<span class="err">加载失败：${e.message}</span>`;
+  }
+}
+load();
+setInterval(load, 5 * 60 * 1000);
+</script>
+</body>
+</html>

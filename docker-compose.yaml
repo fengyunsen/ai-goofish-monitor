@@ -13,6 +13,7 @@ services:
     volumes:
       - ./.env:/app/.env
       - ./src:/app/src
+      - ./static:/app/static
       - ./data:/app/data
       - ./state:/app/state
       - ./config.json:/app/config.json
